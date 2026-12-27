@@ -124,6 +124,20 @@ Your 6-digit **Pickup OTP** is shown on your Dashboard. When the inspector arriv
 
 Share your OTP **only with the inspector at your door, at pickup time**. Never share it over a phone call or message, or with anyone else. Trash2Cash will never ask you for your OTP.
 
+## TrashCoins for each waste category
+
+How many coins you get for each type of waste:
+
+- Plastic: 15 coins (bottles, containers, packaging)
+- Paper & Cardboard: 12 coins (newspapers, books, boxes)
+- Metal: 20 coins (cans, tins, scrap metal)
+- Glass: 10 coins (bottles, jars)
+- Organic: 8 coins (kitchen and food waste)
+- Mixed Dry Waste: 10 coins
+
+You get these coins once per selected category in a pickup, whatever the weight.
+
+
 ## How TrashCoins are earned
 
 You earn TrashCoins when a pickup is confirmed as **Picked Up**, meaning the inspector's photos matched and you shared your OTP.
