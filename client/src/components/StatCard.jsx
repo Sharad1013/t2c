@@ -3,6 +3,7 @@ export default function StatCard({ icon: Icon, label, value, subtext, accent = '
     t2c: 'from-t2c-500/20 to-emerald-600/5 border-t2c-500/20 text-t2c-400',
     coin: 'from-coin-500/20 to-amber-600/5 border-coin-500/20 text-coin-400',
     blue: 'from-blue-500/20 to-indigo-600/5 border-blue-500/20 text-blue-400',
+    flame: 'from-orange-500/20 via-amber-500/10 to-red-600/5 border-orange-500/25 text-orange-400',
   }
 
   return (

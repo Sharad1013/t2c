@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Save, User, MapPin } from 'lucide-react'
+import { Save, User, MapPin, Coins } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { updateUser } from '../api/auth'
 import Alert from '../components/Alert'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { INDIAN_STATES } from '../utils/constants'
+import { GraphicFlame } from '../components/StreakBadge'
 
 export default function Profile() {
   const { user, updateLocalUser } = useAuth()
@@ -73,6 +74,40 @@ export default function Profile() {
         <p className="mt-2 text-slate-400">
           Update your details and pickup address.
         </p>
+      </div>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="glass rounded-2xl border border-orange-500/20 bg-gradient-to-br from-orange-500/10 to-red-500/5 p-4">
+          <div className="flex items-center gap-2 text-orange-400">
+            <GraphicFlame active={(user?.currentStreak ?? 0) > 0} size={18} />
+            <span className="text-xs font-semibold uppercase tracking-wider text-orange-300/80">Streak</span>
+          </div>
+          <p className="mt-1 font-display text-xl font-bold text-white">
+            {user?.currentStreak ?? 0} {user?.currentStreak === 1 ? 'day' : 'days'}
+          </p>
+          <p className="text-[11px] text-slate-400">Best: {Math.max(user?.currentStreak ?? 0, user?.longestStreak ?? 0)} days</p>
+        </div>
+
+        <div className="glass rounded-2xl border border-coin-500/20 bg-gradient-to-br from-coin-500/10 to-amber-500/5 p-4">
+          <div className="flex items-center gap-2 text-coin-400">
+            <Coins className="h-4 w-4" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-coin-300/80">TrashCoins</span>
+          </div>
+          <p className="mt-1 font-display text-xl font-bold text-white">
+            {user?.trashCoins ?? 0}
+          </p>
+          <p className="text-[11px] text-slate-400">Available to spend</p>
+        </div>
+
+        <div className="glass col-span-2 sm:col-span-1 rounded-2xl border border-t2c-500/20 bg-gradient-to-br from-t2c-500/10 to-emerald-500/5 p-4">
+          <div className="flex items-center gap-2 text-t2c-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-t2c-300/80">Recycled</span>
+          </div>
+          <p className="mt-1 font-display text-xl font-bold text-white">
+            {Number(user?.wasteRecycled ?? 0).toFixed(1)} kg
+          </p>
+          <p className="text-[11px] text-slate-400">{user?.totalPickups ?? 0} total pickups</p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="glass space-y-6 rounded-2xl p-6 sm:p-8">

@@ -50,3 +50,39 @@ export const RESALE_STATUS = {
   sold: { label: 'Sold', color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
   expired: { label: 'Expired', color: 'bg-slate-500/20 text-slate-300 border-slate-500/30' },
 }
+
+export const RESALE_TAGS = {
+  sale: {
+    label: 'For Sale',
+    color: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    dot: 'bg-emerald-400',
+  },
+  rent: {
+    label: 'For Rent',
+    color: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+    dot: 'bg-cyan-400',
+  },
+}
+
+export const RESALE_TAG_FILTERS = [
+  { id: 'all', label: 'All Listings' },
+  { id: 'sale', label: 'For Sale' },
+  { id: 'rent', label: 'For Rent' },
+]
+
+export const RESALE_RENT_UNITS = [
+  { id: 'per_hour', label: 'Per Hour', suffix: 'per hour' },
+  { id: 'per_day', label: 'Per Day', suffix: 'per day' },
+  { id: 'per_month', label: 'Per Month', suffix: 'per month' },
+]
+
+export const RESALE_RENT_UNIT_LABELS = {
+  per_hour: 'per hour',
+  per_day: 'per day',
+  per_month: 'per month',
+}
+
+export const formatRentUnit = (tag, unit) => {
+  if (tag?.toLowerCase() !== 'rent' || !unit) return null
+  return RESALE_RENT_UNIT_LABELS[unit] || unit.replace('_', ' ')
+}

@@ -18,6 +18,7 @@ import ResaleProductCard from '../components/resaleStore/ResaleProductCard'
 import ResaleProductDetailModal from '../components/resaleStore/ResaleProductDetailModal'
 import UploadResaleModal from '../components/resaleStore/UploadResaleModal'
 import AdminResaleManagement from '../components/resaleStore/AdminResaleManagement'
+import ResaleTagFilterPills from '../components/resaleStore/ResaleTagFilterPills'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Alert from '../components/Alert'
 
@@ -37,17 +38,19 @@ export default function ResaleStore() {
 
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
+  const [tagFilter, setTagFilter] = useState('all') // 'all' | 'sale' | 'rent'
+  const [myTagFilter, setMyTagFilter] = useState('all') // 'all' | 'sale' | 'rent'
 
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [selectedDetailId, setSelectedDetailId] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
   // Fetch live products for store
-  const loadLiveProducts = useCallback(async () => {
+  const loadLiveProducts = useCallback(async (tag = tagFilter) => {
     setLoadingLive(true)
     setError('')
     try {
-      const data = await fetchLiveResaleProducts()
+      const data = await fetchLiveResaleProducts(tag)
       setLiveProducts(data.products || data.allResaleProducts || [])
     } catch (err) {
       setLiveProducts([])
@@ -55,7 +58,7 @@ export default function ResaleStore() {
     } finally {
       setLoadingLive(false)
     }
-  }, [])
+  }, [tagFilter])
 
   // Fetch user's own resales
   const loadMyProducts = useCallback(async () => {
@@ -101,6 +104,10 @@ export default function ResaleStore() {
 
   // Filter live products
   const filteredLiveProducts = liveProducts.filter((p) => {
+    const matchesTag =
+      tagFilter === 'all' ||
+      p.tag?.toLowerCase() === tagFilter
+
     const matchesSearch =
       !search.trim() ||
       p.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -111,8 +118,13 @@ export default function ResaleStore() {
       category === 'All' ||
       p.aiAnalysis?.category?.toLowerCase() === category.toLowerCase()
 
-    return matchesSearch && matchesCategory
+    return matchesTag && matchesSearch && matchesCategory
   })
+
+  // Filter user's own listings by sale/rent tag
+  const filteredMyProducts = myProducts.filter((p) =>
+    myTagFilter === 'all' || p.tag?.toLowerCase() === myTagFilter
+  )
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -140,7 +152,7 @@ export default function ResaleStore() {
               className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-t2c-500 to-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-t2c-500/25 transition hover:from-t2c-400 hover:to-emerald-500 hover:scale-[1.02]"
             >
               <PlusCircle className="h-5 w-5" />
-              Sell an Item
+              List an Item
             </button>
           </div>
         </div>
@@ -217,7 +229,7 @@ export default function ResaleStore() {
         {activeTab === 'browse' && (
           <button
             type="button"
-            onClick={loadLiveProducts}
+            onClick={() => loadLiveProducts(tagFilter)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10 transition"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -230,25 +242,10 @@ export default function ResaleStore() {
       {activeTab === 'browse' && (
         <div>
           {/* Filters and Search Bar */}
-          <div className="mb-6 space-y-4">
+          <div className="mb-6 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              {/* Category Pills */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                      category === cat
-                        ? 'bg-t2c-500 text-white shadow-md shadow-t2c-500/20'
-                        : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
+              {/* Sale / Rent Filter Pills */}
+              <ResaleTagFilterPills value={tagFilter} onChange={setTagFilter} />
 
               {/* Search Box */}
               <div className="relative w-full sm:w-64">
@@ -262,6 +259,24 @@ export default function ResaleStore() {
                 />
               </div>
             </div>
+
+            {/* Category Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    category === cat
+                      ? 'bg-t2c-500 text-white shadow-md shadow-t2c-500/20'
+                      : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Product Grid */}
@@ -272,18 +287,38 @@ export default function ResaleStore() {
           ) : filteredLiveProducts.length === 0 ? (
             <div className="rounded-3xl border border-white/10 bg-white/5 p-12 text-center">
               <ShoppingBag className="mx-auto mb-4 h-12 w-12 text-slate-600" />
-              <h3 className="font-display text-lg font-semibold text-white">No Live Resale Products Yet</h3>
+              <h3 className="font-display text-lg font-semibold text-white">
+                {tagFilter !== 'all' || category !== 'All' || search.trim()
+                  ? 'No Matching Products Found'
+                  : 'No Live Resale Products Yet'}
+              </h3>
               <p className="mt-1 text-sm text-slate-400 max-w-md mx-auto">
-                Items appear here once approved and marked active by our admin team. Have an item you no longer need?
+                {tagFilter !== 'all' || category !== 'All' || search.trim()
+                  ? 'Try clearing your active filters or switching between For Sale and For Rent.'
+                  : 'Items appear here once approved and marked active by our admin team. Have an item you no longer need?'}
               </p>
-              <button
-                type="button"
-                onClick={() => setShowUploadModal(true)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-t2c-600 px-4 py-2 text-xs font-semibold text-white hover:bg-t2c-500 transition"
-              >
-                <PlusCircle className="h-4 w-4" />
-                List Your Item Now
-              </button>
+              {tagFilter !== 'all' || category !== 'All' || search.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTagFilter('all')
+                    setCategory('All')
+                    setSearch('')
+                  }}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/15 transition"
+                >
+                  Clear Filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowUploadModal(true)}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-t2c-600 px-4 py-2 text-xs font-semibold text-white hover:bg-t2c-500 transition"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  List Your Item Now
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -309,14 +344,19 @@ export default function ResaleStore() {
                 Track all products you have submitted. Items must be approved and marked active by an admin before appearing on the public store.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowUploadModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-t2c-600 hover:bg-t2c-500 px-4 py-2 text-xs font-semibold text-white transition shadow-sm shrink-0"
-            >
-              <PlusCircle className="h-4 w-4" />
-              List Another Item
-            </button>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {myProducts.length > 0 && (
+                <ResaleTagFilterPills value={myTagFilter} onChange={setMyTagFilter} />
+              )}
+              <button
+                type="button"
+                onClick={() => setShowUploadModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-t2c-600 hover:bg-t2c-500 px-4 py-2 text-xs font-semibold text-white transition shadow-sm shrink-0"
+              >
+                <PlusCircle className="h-4 w-4" />
+                List Another Item
+              </button>
+            </div>
           </div>
 
           {loadingMine ? (
@@ -341,9 +381,19 @@ export default function ResaleStore() {
                 List an Item
               </button>
             </div>
+          ) : filteredMyProducts.length === 0 ? (
+            <div className="rounded-3xl border border-white/10 bg-white/5 p-12 text-center">
+              <Tag className="mx-auto mb-4 h-12 w-12 text-slate-600" />
+              <h3 className="font-display text-lg font-semibold text-white">
+                No {myTagFilter === 'sale' ? 'For Sale' : 'For Rent'} listings found
+              </h3>
+              <p className="mt-1 text-sm text-slate-400 max-w-md mx-auto">
+                Try switching the filter to view your other listings, or upload a new item.
+              </p>
+            </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {myProducts.map((product) => (
+              {filteredMyProducts.map((product) => (
                 <ResaleProductCard
                   key={product._id}
                   product={product}

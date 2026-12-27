@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { X, Upload, MapPin, Sparkles, AlertCircle, ImagePlus, Loader2, CheckCircle2 } from 'lucide-react'
+import { X, Upload, MapPin, Sparkles, AlertCircle, ImagePlus, Loader2, CheckCircle2, Tag, Clock } from 'lucide-react'
 import { createResaleProduct } from '../../api/resale'
 import Alert from '../Alert'
+import { RESALE_RENT_UNITS } from '../../utils/constants'
 
 export default function UploadResaleModal({ onClose, onSuccess }) {
   const [form, setForm] = useState({
     name: '',
     brand: '',
     stock: '1',
+    tag: 'sale',
+    unit: '',
     description: '',
     address: '',
     lat: '',
@@ -83,6 +86,11 @@ export default function UploadResaleModal({ onClose, onSuccess }) {
       return
     }
 
+    if (form.tag === 'rent' && !form.unit) {
+      setError('Please select a rental unit (per hour, per day, or per month).')
+      return
+    }
+
     if (form.lat === '' || form.lng === '') {
       setError('Product location (latitude & longitude) is required. Click "Use Current Location" or enter them.')
       return
@@ -90,7 +98,11 @@ export default function UploadResaleModal({ onClose, onSuccess }) {
 
     setSubmitting(true)
     try {
-      const data = await createResaleProduct(form, images)
+      const payload = {
+        ...form,
+        unit: form.tag === 'rent' ? form.unit : undefined,
+      }
+      const data = await createResaleProduct(payload, images)
       previews.forEach((url) => URL.revokeObjectURL(url))
       onSuccess(data.resaleProduct || data.message || 'Product submitted successfully!')
       onClose()
@@ -102,8 +114,14 @@ export default function UploadResaleModal({ onClose, onSuccess }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl rounded-3xl border border-white/10 bg-slate-900 p-6 sm:p-8 shadow-2xl my-8">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-900 p-6 sm:p-8 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-white/10">
           <div>
@@ -111,9 +129,9 @@ export default function UploadResaleModal({ onClose, onSuccess }) {
               <Sparkles className="h-3.5 w-3.5" />
               AI-Powered Resale
             </div>
-            <h2 className="font-display text-2xl font-bold text-white">Sell a Pre-Loved Item</h2>
+            <h2 className="font-display text-2xl font-bold text-white">List a Pre-Loved Item</h2>
             <p className="mt-1 text-sm text-slate-400">
-              Upload photos and details. Our AI evaluates fair market value, and our admin activates it live on the store.
+              List an item for sale or rent. Our AI evaluates fair market value, and our admin activates it live on the store.
             </p>
           </div>
           <button
@@ -179,6 +197,85 @@ export default function UploadResaleModal({ onClose, onSuccess }) {
               )}
             </div>
           </div>
+
+          {/* Listing Type (For Sale vs For Rent) */}
+          <div>
+            <label className="block text-sm font-medium text-slate-200 mb-2">
+              Listing Type <span className="text-red-400">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { id: 'sale', label: 'For Sale', desc: 'Buyers purchase permanently' },
+                { id: 'rent', label: 'For Rent', desc: 'Available for temporary rental' },
+              ].map((option) => {
+                const active = form.tag === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        tag: option.id,
+                        unit: option.id === 'rent' ? prev.unit : '',
+                      }))
+                    }
+                    className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
+                      active
+                        ? option.id === 'sale'
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-white shadow-md shadow-emerald-500/10'
+                          : 'border-cyan-500/50 bg-cyan-500/15 text-white shadow-md shadow-cyan-500/10'
+                        : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-white/20 hover:bg-white/5'
+                    }`}
+                  >
+                    <Tag
+                      className={`h-4 w-4 mt-0.5 shrink-0 ${
+                        active
+                          ? option.id === 'sale'
+                            ? 'text-emerald-400'
+                            : 'text-cyan-400'
+                          : 'text-slate-500'
+                      }`}
+                    />
+                    <div>
+                      <p className="text-sm font-semibold">{option.label}</p>
+                      <p className="text-[11px] text-slate-400">{option.desc}</p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Mandatory Rental Unit Selector when Listing Type is For Rent */}
+          {form.tag === 'rent' && (
+            <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/5 p-4">
+              <label className="flex items-center gap-1.5 text-sm font-medium text-cyan-200 mb-2.5">
+                <Clock className="h-4 w-4 text-cyan-400" />
+                Rental Unit <span className="text-red-400">*</span>
+                <span className="text-xs font-normal text-slate-400">(How should the rent be charged?)</span>
+              </label>
+              <div className="grid grid-cols-3 gap-2.5">
+                {RESALE_RENT_UNITS.map((u) => {
+                  const active = form.unit === u.id
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, unit: u.id }))}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        active
+                          ? 'border-cyan-400 bg-cyan-500/20 text-white shadow-md shadow-cyan-500/15'
+                          : 'border-white/10 bg-slate-950/60 text-slate-300 hover:border-white/20 hover:bg-white/5'
+                      }`}
+                    >
+                      {u.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Name & Brand */}
           <div className="grid gap-4 sm:grid-cols-2">

@@ -6,6 +6,84 @@
   100% { transform: scale(1); opacity: 1; }
 }
 
+@keyframes flame-flicker {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 5px rgba(249, 115, 22, 0.75));
+  }
+  20% {
+    transform: scale(1.08, 0.94) rotate(-2deg);
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
+  }
+  40% {
+    transform: scale(0.95, 1.05) rotate(2deg);
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.95));
+  }
+  60% {
+    transform: scale(1.06, 0.98) rotate(-1.5deg);
+    filter: drop-shadow(0 0 7px rgba(249, 115, 22, 0.8));
+  }
+  80% {
+    transform: scale(0.98, 1.03) rotate(1deg);
+    filter: drop-shadow(0 0 9px rgba(251, 146, 60, 0.85));
+  }
+}
+
+@keyframes flame-glow {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateY(-6px) translateX(2px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-12px) translateX(-2px) scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes coin-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12) rotate(6deg);
+  }
+}
+
+.animate-flame {
+  animation: flame-flicker 2.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-flame-glow {
+  animation: flame-glow 2s ease-in-out infinite;
+}
+
+.animate-ember {
+  animation: ember-rise 1.6s ease-out infinite;
+}
+
+.animate-coin-hover {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.group:hover .animate-coin-hover {
+  animation: coin-pulse 0.7s ease-in-out;
+}
+
 @keyframes drive {
   0%   { left: -2.5rem; }
   50%  { left: 55%; }        /* slight hang in the middle from ease-in-out */
@@ -25,6 +103,50 @@
 @keyframes puff {
   0%   { opacity: 0.6; transform: translateX(0) scale(1); }
   100% { opacity: 0;   transform: translateX(-8px) scale(1.8); }
+}
+
+/* Chat widget */
+@keyframes chat-message-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes chat-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30%           { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes chat-truck {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(2px, -1px); }
+  50%      { transform: translate(3px, 0); }
+  75%      { transform: translate(1px, -1px); }
+}
+
+.chat-message-in {
+  animation: chat-message-in 0.3s ease-out both;
+}
+
+.chat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-t2c-400);
+  animation: chat-dot 1.2s ease-in-out infinite;
+}
+.chat-dot:nth-of-type(3) { animation-delay: 0.15s; }
+.chat-dot:nth-of-type(4) { animation-delay: 0.3s; }
+
+.chat-launcher:hover .chat-truck {
+  animation: chat-truck 0.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-message-in,
+  .chat-dot,
+  .chat-launcher:hover .chat-truck {
+    animation: none;
+  }
 }
 
 @theme {

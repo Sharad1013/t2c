@@ -1,7 +1,8 @@
 import api from './client'
 
-export async function fetchLiveResaleProducts() {
-  const { data } = await api.get('/resale/live')
+export async function fetchLiveResaleProducts(tag = 'all') {
+  const params = tag && tag !== 'all' ? { tag } : undefined
+  const { data } = await api.get('/resale/live', { params })
   return data
 }
 

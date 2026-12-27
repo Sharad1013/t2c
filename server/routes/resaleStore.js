@@ -7,12 +7,13 @@ import {
     getLiveResaleProducts,
     getResaleProductDetails,
     deleteResaleProduct,
+    getProductsByTag,
 } from "../controllers/resaleStore/resaleStore.js";
 
 const router = express.Router();
 
 // Live products for store browsing (active / live products)
-router.get("/live", authMiddleware, getLiveResaleProducts);
+router.get("/live", authMiddleware, getLiveResaleProducts, getProductsByTag);
 
 // Products listed by current authenticated user
 router.get("/my-products", authMiddleware, getAllResaleProductsPerSeller);

@@ -3,6 +3,8 @@ import { Leaf, Menu, X, Coins, LogOut, User, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import NotificationsDropdown from './NotificationsDropdown'
+import StreakBadge, { GraphicFlame } from './StreakBadge'
+import CoinsBadge from './CoinsBadge'
 
 const navLinkClass = ({ isActive }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
@@ -62,9 +64,6 @@ export default function Navbar() {
                 <NavLink to="/resale" className={inspectorNavLinkClass}>
                   Resale Store
                 </NavLink>
-                <NavLink to="/inspector/profile" className={inspectorNavLinkClass}>
-                  Profile
-                </NavLink>
               </>
             ) : isAdmin ? (
               <>
@@ -115,14 +114,17 @@ export default function Navbar() {
           )}
         </div>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           {user ? (
             <>
               {!isInspector && !isAdmin && (
-                <div className="flex items-center gap-1.5 rounded-full border border-coin-500/30 bg-coin-500/10 px-3 py-1.5 text-sm font-semibold text-coin-400">
-                  <Coins className="h-4 w-4" />
-                  <span>{user?.trashCoins ?? 0} TrashCoins</span>
-                </div>
+                <>
+                  <StreakBadge
+                    streak={user?.currentStreak ?? 0}
+                    longestStreak={user?.longestStreak ?? 0}
+                  />
+                  <CoinsBadge coins={user?.trashCoins ?? 0} />
+                </>
               )}
               {isInspector && (
                 <div className="flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-sm font-semibold text-blue-400">
@@ -136,21 +138,13 @@ export default function Navbar() {
                   <span>Admin</span>
                 </div>
               )}
-              {!isInspector && (
-                <NavLink
-                  to="/profile"
-                  className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-200 hover:bg-white/5"
-                >
-                  <User className="h-4 w-4 text-t2c-400" />
-                  {displayName}
-                </NavLink>
-              )}
-              {isInspector && (
-                <span className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-200">
-                  <User className="h-4 w-4 text-blue-400" />
-                  {displayName}
-                </span>
-              )}
+              <NavLink
+                to={isInspector ? '/inspector/profile' : '/profile'}
+                className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-200 hover:bg-white/5"
+              >
+                <User className={`h-4 w-4 ${isInspector ? 'text-blue-400' : 'text-t2c-400'}`} />
+                {displayName}
+              </NavLink>
               {isInspector && (
                 <NotificationsDropdown />
               )}
@@ -182,6 +176,16 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
+          {user && !isInspector && !isAdmin && (
+            <div className="flex items-center gap-1.5">
+              <StreakBadge
+                streak={user?.currentStreak ?? 0}
+                longestStreak={user?.longestStreak ?? 0}
+                compact
+              />
+              <CoinsBadge coins={user?.trashCoins ?? 0} compact />
+            </div>
+          )}
           {user && isInspector && <NotificationsDropdown />}
           <button
             type="button"
@@ -196,6 +200,28 @@ export default function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-white/10 bg-slate-950 px-4 py-4 md:hidden">
+          {user && !isInspector && !isAdmin && (
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-coin-500/10 p-3">
+              <div className="flex items-center gap-2.5">
+                <GraphicFlame active={(user?.currentStreak ?? 0) > 0} size={22} />
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-orange-300/80">Streak</p>
+                  <p className="font-display text-sm font-bold text-white">
+                    {user?.currentStreak ?? 0} {user?.currentStreak === 1 ? 'Day' : 'Days'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 border-l border-white/10 pl-3">
+                <Coins className="h-5 w-5 text-coin-400" />
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-coin-300/80">TrashCoins</p>
+                  <p className="font-display text-sm font-bold text-white">
+                    {user?.trashCoins ?? 0}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Home

@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Bell, Calendar, Coins, KeyRound, Leaf, Package, Recycle, Store, ShoppingBag } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { Bell, Calendar, Coins, Flame, KeyRound, Leaf, Package, Recycle, Store, ShoppingBag } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getPickupHistory } from '../api/pickups'
 import StatCard from '../components/StatCard'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Alert from '../components/Alert'
 import { estimateCoins } from '../utils/formatters'
+import { GraphicFlame } from '../components/StreakBadge'
 
 export default function Dashboard() {
   const { user } = useAuth()
+  const location = useLocation()
   const [pickups, setPickups] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showStreakCelebration, setShowStreakCelebration] = useState(Boolean(location.state?.streak))
 
   useEffect(() => {
     getPickupHistory()
@@ -48,6 +51,34 @@ export default function Dashboard() {
         </p>
       </div>
 
+      {showStreakCelebration && (
+        <div className="mb-6 overflow-hidden rounded-2xl border border-orange-500/40 bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-red-500/10 p-5 shadow-lg shadow-orange-500/10 animate-pop">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500/20 shadow-inner">
+                <GraphicFlame active size={28} />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-bold text-white sm:text-lg">
+                  🔥 {user?.currentStreak ?? 1} Day Login Streak!
+                </h3>
+                <p className="mt-0.5 text-xs text-orange-200/90 sm:text-sm">
+                  Welcome back! Your streak is burning bright. Log in daily to maintain your eco habit.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowStreakCelebration(false)}
+              className="rounded-lg p-1.5 text-orange-300/70 hover:bg-white/10 hover:text-white transition-colors"
+              aria-label="Dismiss banner"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="mb-6">
           <Alert type="error" message={error} />
@@ -78,9 +109,16 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Coins} label="TrashCoins Earned" value={user?.trashCoins ?? 0} subtext="Earned from completed pickups" accent="coin" />
-        <StatCard icon={Package} label="Total Pickups" value={totalPickups} subtext={`${pendingPickups} active`} accent="t2c" />
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard
+          icon={Flame}
+          label="Login Streak"
+          value={`${user?.currentStreak ?? 0} ${user?.currentStreak === 1 ? 'Day' : 'Days'}`}
+          subtext={`Best: ${Math.max(user?.currentStreak ?? 0, user?.longestStreak ?? 0)} days`}
+          accent="flame"
+        />
+        <StatCard icon={Coins} label="TrashCoins" value={user?.trashCoins ?? 0} subtext="Available balance" accent="coin" />
+        <StatCard icon={Package} label="Total Pickups" value={totalPickups} subtext={`${pendingPickups} active · ${completedPickups} done`} accent="t2c" />
         <StatCard icon={Recycle} label="Waste Recycled" value={`${Number(user?.wasteRecycled ?? 0).toFixed(1)} kg`} subtext="From completed pickups" accent="blue" />
         <StatCard icon={Leaf} label="CO₂ Saved" value={`${Number(user?.co2Saved ?? 0).toFixed(1)} kg`} subtext="Approx. impact" accent="t2c" />
       </div>

@@ -29,7 +29,10 @@ export default function Login() {
           : data.role === 'admin'
             ? '/dashboard'
             : from
-      navigate(redirectTo, { replace: true, state: { welcome: data.message } })
+      navigate(redirectTo, {
+        replace: true,
+        state: { welcome: data.message, streak: data.currentStreak },
+      })
     } catch (err) {
       setError(err.message)
     } finally {

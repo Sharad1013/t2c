@@ -82,7 +82,9 @@ export const loginUser = async (req, res) => {
         }
 
         // bcrypt compare the password if the user exists
-        const existingUser = await User.findOne({ email: email.trim().toLowerCase() });
+        const existingUser = await User.findOne(
+            { email: email.trim().toLowerCase() }
+        );
 
         if (!existingUser) {
             return res.status(404)
@@ -116,6 +118,37 @@ export const loginUser = async (req, res) => {
             }
         );
 
+        // streak logic
+        const now = new Date();
+
+        // normalize both dates to IST calendar-day (midnight), so we compare days not hours
+        const toISTDay = (d) => {
+            const ist = new Date(d.getTime() + 5.5 * 60 * 60 * 1000); // shift to IST
+            return Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate());
+        };
+
+        const today = toISTDay(now);
+        const lastDay = existingUser.lastActiveDate ? toISTDay(existingUser.lastActiveDate) : null;
+        const ONE_DAY = 24 * 60 * 60 * 1000;
+
+        if (lastDay === null) {
+            existingUser.currentStreak = 1;                 // first ever login
+        } else if (lastDay === today) {
+            // already counted today — do nothing
+        } else if (today - lastDay === ONE_DAY) {
+            existingUser.currentStreak += 1;                // consecutive day
+        } else {
+            existingUser.currentStreak = 1;                 // gap → new streak starts at 1 (they're here now)
+        }
+
+        if (existingUser.currentStreak > existingUser.longestStreak) {
+            existingUser.longestStreak = existingUser.currentStreak;
+        }
+
+        existingUser.lastActiveDate = now;
+
+        await existingUser.save();
+        // streak logic ends
 
         return res.status(200)
             .json(
@@ -123,6 +156,8 @@ export const loginUser = async (req, res) => {
                     success: true,
                     token,
                     role: existingUser.role,
+                    currentStreak: existingUser.currentStreak,
+                    longestStreak: existingUser.longestStreak,
                     message: `Hi, ${existingUser.firstName}`
                 }
             )

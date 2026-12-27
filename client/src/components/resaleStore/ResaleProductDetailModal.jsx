@@ -18,7 +18,7 @@ import {
 import { fetchResaleProductDetails, deleteResaleProduct } from '../../api/resale'
 import LoadingSpinner from '../LoadingSpinner'
 import Alert from '../Alert'
-import { RESALE_STATUS } from '../../utils/constants'
+import { RESALE_STATUS, RESALE_TAGS, formatRentUnit } from '../../utils/constants'
 
 export default function ResaleProductDetailModal({
   productId,
@@ -70,10 +70,21 @@ export default function ResaleProductDetailModal({
         color: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
       }
     : null
+  const normalizedTag = product?.tag?.toLowerCase()
+  const tagMeta = normalizedTag ? RESALE_TAGS[normalizedTag] : null
+  const rentUnitLabel = formatRentUnit(product?.tag, product?.unit)
 
   const isLive = product?.status === 'live'
   const isRejected = product?.status === 'rejected'
   const isPending = product?.status === 'pending_review'
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
 
   const formatDate = (val) => {
     if (!val) return '—'
@@ -85,20 +96,26 @@ export default function ResaleProductDetailModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl rounded-3xl border border-white/10 bg-slate-900 shadow-2xl my-8 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-900 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 rounded-full bg-slate-950/80 p-2 text-slate-400 hover:text-white hover:bg-slate-800 transition"
+          className="absolute top-4 right-4 z-20 rounded-full border border-white/10 bg-slate-950/90 p-2 text-slate-300 hover:bg-slate-800 hover:text-white transition"
           aria-label="Close"
         >
           <X className="h-5 w-5" />
         </button>
 
         {loading ? (
-          <div className="flex min-h-[400px] items-center justify-center p-8">
+          <div className="flex min-h-[320px] items-center justify-center p-8">
             <LoadingSpinner size="lg" />
           </div>
         ) : error ? (
@@ -108,25 +125,58 @@ export default function ResaleProductDetailModal({
         ) : !product ? (
           <div className="p-8 text-center text-slate-400">Product not found.</div>
         ) : (
-          <div>
-            {/* Gallery Section */}
-            <div className="relative aspect-[16/9] w-full bg-slate-950 overflow-hidden sm:aspect-[21/9]">
-              {product.imageUrls?.[activeImageIndex] ? (
-                <img
-                  src={product.imageUrls[activeImageIndex]}
-                  alt={product.name}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-slate-600">
-                  <Tag className="h-12 w-12" />
+          <div className="grid md:grid-cols-12">
+            {/* Gallery Column */}
+            <div className="flex flex-col justify-center border-b border-white/10 bg-slate-950/70 p-5 sm:p-6 md:col-span-5 md:border-b-0 md:border-r">
+              <div className="flex aspect-square max-h-[300px] w-full items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-950 md:max-h-[360px]">
+                {product.imageUrls?.[activeImageIndex] ? (
+                  <img
+                    src={product.imageUrls[activeImageIndex]}
+                    alt={product.name}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-slate-600">
+                    <Tag className="h-12 w-12" />
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnail Strip */}
+              {product.imageUrls?.length > 1 && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  {product.imageUrls.map((url, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setActiveImageIndex(i)}
+                      className={`h-12 w-12 overflow-hidden rounded-xl border-2 transition ${
+                        activeImageIndex === i
+                          ? 'border-t2c-400 scale-105'
+                          : 'border-white/10 opacity-60 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
                 </div>
               )}
+            </div>
 
-              {/* Status Ribbon */}
-              <div className="absolute top-4 left-4">
+            {/* Modal Details Column */}
+            <div className="p-5 sm:p-7 space-y-5 md:col-span-7">
+              {/* Status & Listing Type Ribbons */}
+              <div className="flex flex-wrap items-center gap-2 pr-10">
+                {tagMeta && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${tagMeta.color}`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${tagMeta.dot}`} />
+                    {tagMeta.label}
+                  </span>
+                )}
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold backdrop-blur-md shadow-lg ${statusMeta?.color}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta?.color}`}
                 >
                   {isLive ? (
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -139,27 +189,6 @@ export default function ResaleProductDetailModal({
                 </span>
               </div>
 
-              {/* Thumbnail Strip */}
-              {product.imageUrls?.length > 1 && (
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-2xl bg-black/60 backdrop-blur-md p-1.5">
-                  {product.imageUrls.map((url, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setActiveImageIndex(i)}
-                      className={`h-12 w-12 overflow-hidden rounded-xl border-2 transition ${
-                        activeImageIndex === i ? 'border-t2c-400 scale-105' : 'border-transparent opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <img src={url} alt="" className="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 sm:p-8 space-y-6">
               {/* Rejection Alert if rejected */}
               {isRejected && product.rejectionReason && (
                 <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4">
@@ -189,20 +218,26 @@ export default function ResaleProductDetailModal({
                   </p>
                 </div>
 
-                <div className="text-left sm:text-right">
+                <div className="text-left sm:text-right shrink-0">
                   {product.price !== undefined && product.price !== null ? (
                     <div>
                       <p className="font-display text-2xl font-bold text-white">
                         ₹{Number(product.price).toLocaleString('en-IN')}
+                        {rentUnitLabel && (
+                          <span className="ml-1.5 text-sm font-semibold text-cyan-300">
+                            / {rentUnitLabel}
+                          </span>
+                        )}
                       </p>
                       <p className="text-xs text-slate-400 mt-0.5">
                         Equivalent to ~{Math.round(Number(product.price) * 20)} TrashCoins
+                        {rentUnitLabel ? ` ${rentUnitLabel}` : ''}
                       </p>
                     </div>
                   ) : (
                     <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300">
                       <Clock className="h-3.5 w-3.5" />
-                      Awaiting Admin Pricing
+                      Awaiting Admin Pricing{rentUnitLabel ? ` (${rentUnitLabel})` : ''}
                     </div>
                   )}
                   <div className="mt-2 text-xs text-slate-300">

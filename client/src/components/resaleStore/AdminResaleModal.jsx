@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { updateAdminResaleProduct, deleteAdminResaleProduct } from '../../api/admin'
 import Alert from '../Alert'
-import { RESALE_STATUS } from '../../utils/constants'
+import { RESALE_STATUS, RESALE_TAGS, formatRentUnit } from '../../utils/constants'
 
 export default function AdminResaleModal({ product, onClose, onUpdated, onDeleted }) {
   const [activeTab, setActiveTab] = useState(
@@ -147,10 +147,19 @@ export default function AdminResaleModal({ product, onClose, onUpdated, onDelete
     label: product.status,
     color: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
   }
+  const normalizedTag = product.tag?.toLowerCase()
+  const tagMeta = normalizedTag ? RESALE_TAGS[normalizedTag] : null
+  const rentUnitLabel = formatRentUnit(product.tag, product.unit)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl rounded-3xl border border-white/10 bg-slate-900 p-6 sm:p-8 shadow-2xl my-8">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-900 p-6 sm:p-8 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-white/10">
           <div>
@@ -194,10 +203,18 @@ export default function AdminResaleModal({ product, onClose, onUpdated, onDelete
               />
             ) : null}
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMeta.color}`}>
-                  Current: {statusMeta.label}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMeta.color}`}>
+                    Current: {statusMeta.label}
+                  </span>
+                  {tagMeta && (
+                    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${tagMeta.color}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${tagMeta.dot}`} />
+                      {tagMeta.label}{rentUnitLabel ? ` · ${rentUnitLabel}` : ''}
+                    </span>
+                  )}
+                </div>
                 {product.seller && (
                   <span className="text-[11px] text-slate-400 truncate">
                     Seller: <strong className="text-slate-200">{product.seller.firstName} {product.seller.lastName || ''}</strong> ({product.seller.email || '—'})
@@ -276,7 +293,10 @@ export default function AdminResaleModal({ product, onClose, onUpdated, onDelete
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-medium text-slate-200 mb-1">
-                  Resale Price (INR ₹) <span className="text-red-400">*</span>
+                  {normalizedTag === 'rent'
+                    ? `Rental Price (INR ₹${rentUnitLabel ? ` — ${rentUnitLabel}` : ''})`
+                    : 'Resale Price (INR ₹)'}{' '}
+                  <span className="text-red-400">*</span>
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>

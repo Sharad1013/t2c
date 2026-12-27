@@ -15,6 +15,7 @@ import { fetchAdminResaleProducts, deleteAdminResaleProduct } from '../../api/ad
 import ResaleProductCard from './ResaleProductCard'
 import ResaleProductDetailModal from './ResaleProductDetailModal'
 import AdminResaleModal from './AdminResaleModal'
+import ResaleTagFilterPills from './ResaleTagFilterPills'
 import LoadingSpinner from '../LoadingSpinner'
 import Alert from '../Alert'
 
@@ -30,6 +31,7 @@ const RESALE_ADMIN_FILTERS = [
 export default function AdminResaleManagement({ embedded = false }) {
   const [products, setProducts] = useState([])
   const [statusFilter, setStatusFilter] = useState('all')
+  const [tagFilter, setTagFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -69,8 +71,11 @@ export default function AdminResaleManagement({ embedded = false }) {
     setSuccess(`Listing deleted.`)
   }
 
-  // Filtered by search text
+  // Filtered by tag & search text
   const filteredProducts = products.filter((p) => {
+    const matchesTag = tagFilter === 'all' || p.tag?.toLowerCase() === tagFilter
+    if (!matchesTag) return false
+
     if (!search.trim()) return true
     const q = search.toLowerCase()
     const nameMatch = p.name?.toLowerCase().includes(q)
@@ -152,16 +157,20 @@ export default function AdminResaleManagement({ embedded = false }) {
           })}
         </div>
 
-        {/* Search */}
-        <div className="relative w-full md:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search item, brand, seller..."
-            className="w-full rounded-xl border border-white/10 bg-slate-950/80 pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
-          />
+        {/* Tag Filter & Search */}
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <ResaleTagFilterPills value={tagFilter} onChange={setTagFilter} />
+
+          <div className="relative flex-1 md:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search item, brand, seller..."
+              className="w-full rounded-xl border border-white/10 bg-slate-950/80 pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+            />
+          </div>
         </div>
       </div>
 

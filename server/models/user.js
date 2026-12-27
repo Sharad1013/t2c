@@ -86,22 +86,34 @@ const userSchema = new Schema({
         type: String,
         required: true,
     },
-    trashCoins: { 
-        type: Number, 
+    trashCoins: {
+        type: Number,
         default: 0
     },
-    totalPickups: { 
-        type: Number, 
+    totalPickups: {
+        type: Number,
         default: 0
     },
     wasteRecycled: {
-        type: Number, 
-        default: 0 
-    },
-    co2Saved: { 
-        type: Number, 
+        type: Number,
         default: 0
-    }
+    },
+    co2Saved: {
+        type: Number,
+        default: 0
+    },
+    currentStreak: {
+        type: Number,
+        default: 0,
+    },
+    longestStreak: {
+        type: Number,
+        default: 0,
+    },
+    lastActiveDate: {
+        type: Date,
+        default: null,
+    },
 }, { timestamps: true });
 
 export const User = mongoose.model('Users', userSchema);
